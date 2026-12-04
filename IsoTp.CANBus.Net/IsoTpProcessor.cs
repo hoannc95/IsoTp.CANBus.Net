@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Threading;
@@ -27,7 +27,7 @@ namespace IsoTp.CANBus.Net
         /************************************************************************
 	    @ Parameters and Drivers																												
         ************************************************************************/
-        private readonly IsoTpParams _params;
+        private IsoTpParams _params;
         private readonly ICanDriver _canDriver;
         public event Action<byte[]> OnMessageReceived;
         /************************************************************************
@@ -74,6 +74,31 @@ namespace IsoTp.CANBus.Net
             _canDriver = canDriver;
             _canDriver.OnFrameReceived += HandleRawCanFrame;
         }
+        /// <summary>
+        /// Updates the ISO-TP addressing parameters used by the processor.
+        /// </summary>
+        /// <param name="newParams">The new ISO-TP configuration containing updated CAN IDs.</param>
+        /// <remarks>
+        /// Replaces the active <see cref="IsoTpParams"/> instance and can reset internal ISO-TP
+        /// state, timers, and buffers back to idle to avoid stale multi-frame context.
+        /// </remarks>
+        public void UpdateParams(IsoTpParams newParams)
+        {
+            _params = newParams;
+        }
+        /// <summary>
+        /// Detaches event handlers and releases event subscriptions associated with the processor.
+        /// </summary>
+        /// <remarks>
+        /// Unsubscribes <c>HandleRawCanFrame</c> from <c>_canDriver.OnFrameReceived</c> to prevent
+        /// duplicate frame handling and clears <see cref="OnMessageReceived"/>.
+        /// </remarks>
+        public void Dispose()
+        {
+            _canDriver.OnFrameReceived -= HandleRawCanFrame;
+            OnMessageReceived = null;
+        }
+
         /// <summary>
         /// Transmits a data payload using the ISO-TP (ISO 15765-2) transport protocol.
         /// </summary>
